@@ -93,6 +93,15 @@ class SettingsProvider(context: Context) {
     val isOverlayEnabled: Boolean
         get() = sharedPreferences.getBoolean(PreferenceKeys.OVERLAY_ENABLED, false)
 
+    /** Whether the application may use ADB on its own device. */
+    val isAdbEnabled: Boolean
+        get() = sharedPreferences.getBoolean(PreferenceKeys.ADB_ENABLED, false)
+
+    /** Whether the accessibility service was enabled, to enable it again after an update. */
+    var isAccessibilityWanted: Boolean
+        get() = sharedPreferences.getBoolean(PreferenceKeys.ACCESSIBILITY_WANTED, false)
+        set(value) = sharedPreferences.edit().putBoolean(PreferenceKeys.ACCESSIBILITY_WANTED, value).apply()
+
     fun regenerateLocalApiToken(): String {
         val token = generateToken()
         sharedPreferences.edit().putString(PreferenceKeys.LOCAL_API_TOKEN, token).apply()

@@ -1,6 +1,6 @@
 <resources>
-    <string name="app_name">MediaSession2MQTT</string>
-    <string name="settings_title">MediaSession2MQTT Settings</string>
+    <string name="app_name">SRC</string>
+    <string name="settings_title">SRC Settings</string>
 
     <string name="settings_general">General</string>
     <string name="settings_enabled">Enabled</string>
@@ -26,7 +26,20 @@
     <string name="key_intercept_inactive">Inactive: click here to enable the accessibility service, or enable it with ADB</string>
     <string name="key_intercept_screen_not_found">Accessibility settings screen not found.\nEnable the service with ADB:\nadb shell settings put secure enabled_accessibility_services be.digitalia.mediasession2mqtt/be.digitalia.mediasession2mqtt.service.KeyInterceptService\nadb shell settings put secure accessibility_enabled 1</string>
     <string name="key_intercept_label">Remote control capture</string>
-    <string name="key_intercept_description">Lets the remote control operate the buttons of the notifications displayed by Home Assistant. It only reads the remote control keys while such a notification is displayed.</string>
+    <string name="key_intercept_description">Operates the buttons of the notifications and the trigger keys of the remote control. While Home Assistant is connected, it also reads the focused text field (live keyboard) and the application in the foreground.</string>
+    <string name="settings_api_fingerprint">Certificate fingerprint (SHA-256)</string>
+    <string name="settings_adb">ADB on this device</string>
+    <string name="settings_adb_enabled">Use ADB</string>
+    <string name="settings_adb_enabled_summary">Restart, stop applications and repair the permissions. Needs network debugging in the developer options</string>
+    <string name="settings_adb_check">Connect and repair permissions</string>
+    <string name="settings_adb_check_summary">The first time, choose \"Always allow\" in the dialog</string>
+    <string name="adb_connecting">Connecting: answer the authorization dialog…</string>
+    <string name="adb_connected">Connected, permissions granted</string>
+    <string name="adb_unauthorized">Authorization refused or not answered</string>
+    <string name="adb_unreachable">Unreachable: enable network debugging in the developer options</string>
+    <string name="settings_maintenance">Maintenance mode</string>
+    <string name="maintenance_active">Enabled for %1$d min: Home Assistant may run shell commands and install applications. Click to disable</string>
+    <string name="maintenance_inactive">Disabled. Click to allow shell commands and installations for 10 minutes</string>
     <string name="local_api_token_regenerated">New pairing token generated. Update it in Home Assistant.</string>
 
     <string name="settings_server_connection">MQTT server connection</string>

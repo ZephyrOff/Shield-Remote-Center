@@ -7,12 +7,15 @@ import org.java_websocket.exceptions.InvalidDataException
 import org.java_websocket.framing.CloseFrame
 import org.java_websocket.handshake.ClientHandshake
 import org.java_websocket.handshake.ServerHandshakeBuilder
+import org.java_websocket.server.DefaultSSLWebSocketServerFactory
 import org.java_websocket.server.WebSocketServer
 import org.json.JSONException
 import org.json.JSONObject
 import java.net.InetSocketAddress
 import java.nio.ByteBuffer
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
+import javax.net.ssl.SSLContext
 
 /**
  * Minimal WebSocket server exposing the playback state to authenticated clients.
@@ -25,7 +28,8 @@ import java.security.MessageDigest
 class LocalApiServer(
     port: Int,
     token: String,
-    private val listener: Listener
+    private val listener: Listener,
+    sslContext: SSLContext? = null
 ) : WebSocketServer(InetSocketAddress(port)) {
 
     class CommandRequest(val id: Any?, val command: String, val positionInMillis: Long?)
@@ -36,37 +40,53 @@ class LocalApiServer(
         fun onNotify(client: WebSocket, id: Any?, message: JSONObject)
         fun onDismiss(client: WebSocket, id: Any?, kind: String?)
 
+        /** Any other request. */
+        fun onRequest(client: WebSocket, id: Any?, type: String, message: JSONObject)
+
+        /** A client connected or left. */
+        fun onClientsChanged(count: Int)
+
         /** A binary frame: 4 bytes big-endian notification id followed by an image. */
         fun onFrame(notificationId: Int, image: ByteArray)
     }
 
     private val expectedAuthorization = "Bearer $token".toByteArray(Charsets.UTF_8)
 
-    @Volatile
-    private var latestState: String? = null
+    /** The latest message of each type, sent to the clients which connect later. */
+    private val latest = ConcurrentHashMap<String, String>()
 
     init {
         isReuseAddr = true
+        if (sslContext != null) {
+            setWebSocketFactory(DefaultSSLWebSocketServerFactory(sslContext))
+        }
         // Detect dead connections (e.g. a client that went to sleep) with periodic pings
         connectionLostTimeout = CONNECTION_LOST_TIMEOUT_SECONDS
     }
 
     /** Remember the state for the clients which connect later and send it to the connected ones. */
-    fun publishState(state: LocalApiState) {
-        val message = state.toJson()
-        latestState = message
+    fun publishState(state: LocalApiState) = publish("state", state.toJson())
+
+    /** Like [publishState] for the other kinds of information. */
+    fun publish(type: String, json: JSONObject) = publish(type, json.put("type", type).toString())
+
+    private fun publish(type: String, message: String) {
+        latest[type] = message
         for (client in connections) {
             sendQuietly(client, message)
         }
     }
 
-    fun sendResult(client: WebSocket, id: Any?, error: String?) {
+    fun sendResult(client: WebSocket, id: Any?, error: String?, data: Any? = null) {
         val json = JSONObject()
         json.put("id", id ?: JSONObject.NULL)
         json.put("type", "result")
         json.put("ok", error == null)
         if (error != null) {
             json.put("error", error)
+        }
+        if (data != null) {
+            json.put("data", data)
         }
         sendQuietly(client, json.toString())
     }
@@ -89,7 +109,8 @@ class LocalApiServer(
     }
 
     override fun onOpen(conn: WebSocket, handshake: ClientHandshake) {
-        latestState?.let { sendQuietly(conn, it) }
+        latest.values.forEach { sendQuietly(conn, it) }
+        listener.onClientsChanged(connections.size)
     }
 
     override fun onMessage(conn: WebSocket, message: String) {
@@ -100,7 +121,7 @@ class LocalApiServer(
             return
         }
         val id = json.opt("id").takeIf { it is Number || it is String }
-        when (json.optString("type")) {
+        when (val type = json.optString("type")) {
             "command" -> {
                 val command = json.optString("command")
                 val position = if (json.has("position_ms")) json.optLong("position_ms", -1L) else null
@@ -109,7 +130,8 @@ class LocalApiServer(
 
             "notify" -> listener.onNotify(conn, id, json)
             "dismiss" -> listener.onDismiss(conn, id, json.optString("kind").takeIf { it.isNotEmpty() })
-            else -> sendResult(conn, id, "invalid_message")
+            "" -> sendResult(conn, id, "invalid_message")
+            else -> listener.onRequest(conn, id, type, json)
         }
     }
 
@@ -133,6 +155,7 @@ class LocalApiServer(
     }
 
     override fun onClose(conn: WebSocket, code: Int, reason: String?, remote: Boolean) {
+        listener.onClientsChanged(connections.count { it !== conn })
     }
 
     override fun onError(conn: WebSocket?, ex: Exception) {

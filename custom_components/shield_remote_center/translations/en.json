@@ -9,14 +9,40 @@
           "port": "Port",
           "token": "Pairing token"
         }
+      },
+      "remote": {
+        "title": "Remote control",
+        "description": "Pair the Android TV remote protocol to get the arrows, the power, the volume and text input. No developer mode is needed.",
+        "menu_options": {
+          "pair": "Pair now",
+          "skip": "Skip"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure",
+        "menu_options": {
+          "user": "Address and token",
+          "pair": "Pair the remote control"
+        }
+      },
+      "pair": {
+        "title": "Pairing code",
+        "description": "Enter the code displayed on the TV.",
+        "data": {
+          "code": "Code"
+        }
       }
     },
     "error": {
-      "cannot_connect": "Unable to connect. Is the Shield awake and the local API enabled?",
-      "invalid_auth": "The Shield refused the pairing token"
+      "cannot_connect": "Unable to connect. Is the Shield awake, the local API enabled and the app up to date?",
+      "invalid_auth": "The Shield refused the pairing token",
+      "invalid_code": "Wrong code",
+      "pairing_failed": "Pairing failed: enter the new code displayed on the TV"
     },
     "abort": {
-      "already_configured": "This Shield is already configured"
+      "already_configured": "This Shield is already configured",
+      "reconfigure_successful": "Configuration updated",
+      "remote_unreachable": "The remote service of the TV is unreachable. Wake the TV and try again."
     }
   },
   "selector": {
@@ -120,6 +146,18 @@
         "buttons": {
           "name": "Buttons (YAML)",
           "description": "Advanced: list of buttons, each with a label, optional actions and dismiss. Added to the buttons above."
+        },
+        "sound": {
+          "name": "Sound",
+          "description": "Play the notification sound of the TV."
+        },
+        "queue": {
+          "name": "Queue",
+          "description": "Wait for the current notification of this kind instead of replacing it."
+        },
+        "position": {
+          "name": "Position",
+          "description": "Where the notification is displayed."
         }
       },
       "sections": {
@@ -224,6 +262,18 @@
         "buttons": {
           "name": "Buttons (YAML)",
           "description": "Advanced: list of buttons, each with a label, optional actions and dismiss. Added to the buttons above."
+        },
+        "sound": {
+          "name": "Sound",
+          "description": "Play the notification sound of the TV."
+        },
+        "queue": {
+          "name": "Queue",
+          "description": "Wait for the current notification of this kind instead of replacing it."
+        },
+        "position": {
+          "name": "Position",
+          "description": "Where the notification is displayed."
         }
       },
       "sections": {
@@ -340,6 +390,18 @@
         "buttons": {
           "name": "Buttons (YAML)",
           "description": "Advanced: list of buttons, each with a label, optional actions and dismiss. Added to the buttons above."
+        },
+        "sound": {
+          "name": "Sound",
+          "description": "Play the notification sound of the TV."
+        },
+        "queue": {
+          "name": "Queue",
+          "description": "Wait for the current notification of this kind instead of replacing it."
+        },
+        "reply": {
+          "name": "Reply field",
+          "description": "Ask for a written answer: placeholder of the field. The answer is sent in an event of type reply."
         }
       },
       "sections": {
@@ -456,6 +518,18 @@
         "buttons": {
           "name": "Buttons (YAML)",
           "description": "Advanced: list of buttons, each with a label, optional actions and dismiss. Added to the buttons above."
+        },
+        "sound": {
+          "name": "Sound",
+          "description": "Play the notification sound of the TV."
+        },
+        "queue": {
+          "name": "Queue",
+          "description": "Wait for the current notification of this kind instead of replacing it."
+        },
+        "position": {
+          "name": "Position",
+          "description": "Where the notification is displayed."
         }
       },
       "sections": {
@@ -481,6 +555,132 @@
           "name": "Kind",
           "description": "Only close this kind of notification. All of them if empty."
         }
+      }
+    },
+    "send_text": {
+      "name": "Type text",
+      "description": "Type text on the Shield.",
+      "fields": {
+        "text": {
+          "name": "Text",
+          "description": "The text to type."
+        },
+        "replace": {
+          "name": "Replace",
+          "description": "Replace the content of the focused field."
+        },
+        "submit": {
+          "name": "Submit",
+          "description": "Press Enter afterwards."
+        }
+      }
+    },
+    "delete_text": {
+      "name": "Erase text",
+      "description": "Erase the last characters.",
+      "fields": {
+        "count": {
+          "name": "Count",
+          "description": "Number of characters."
+        }
+      }
+    },
+    "submit_text": {
+      "name": "Submit text",
+      "description": "Like the Enter key.",
+      "fields": {}
+    },
+    "force_stop": {
+      "name": "Stop an app",
+      "description": "Force an application to stop. Needs ADB.",
+      "fields": {
+        "app": {
+          "name": "Application",
+          "description": "Name or package name."
+        }
+      }
+    },
+    "adb_shell": {
+      "name": "ADB shell command",
+      "description": "Only while the maintenance mode is enabled on the TV.",
+      "fields": {
+        "command": {
+          "name": "Command",
+          "description": "Shell command."
+        }
+      }
+    },
+    "install_apk": {
+      "name": "Install an APK",
+      "description": "Only while the maintenance mode is enabled on the TV.",
+      "fields": {
+        "url": {
+          "name": "URL",
+          "description": "Address of the APK file."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Trigger keys",
+        "description": "These keys of the remote control fire an event (type key_pressed) instead of reaching the TV.",
+        "data": {
+          "trigger_keys": "Keys"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "keyboard": {
+        "name": "Text field focused"
+      },
+      "accessibility": {
+        "name": "Accessibility service"
+      },
+      "overlay": {
+        "name": "Display over other apps"
+      },
+      "notification_listener": {
+        "name": "Media access"
+      }
+    },
+    "button": {
+      "reboot": {
+        "name": "Restart"
+      },
+      "repair": {
+        "name": "Repair permissions"
+      },
+      "screensaver": {
+        "name": "Screensaver"
+      }
+    },
+    "remote": {
+      "remote": {
+        "name": "Remote control"
+      }
+    },
+    "sensor": {
+      "foreground_app": {
+        "name": "Foreground app"
+      },
+      "storage_free": {
+        "name": "Free storage"
+      },
+      "memory_free": {
+        "name": "Free memory"
+      },
+      "android": {
+        "name": "Android version"
+      },
+      "app_version": {
+        "name": "SRC app version"
+      },
+      "adb": {
+        "name": "ADB"
       }
     }
   }

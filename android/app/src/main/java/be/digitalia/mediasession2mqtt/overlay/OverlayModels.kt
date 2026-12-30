@@ -37,16 +37,25 @@ class OverlayRequest(
     val buttons: List<OverlayButton>,
     val hasMedia: Boolean,
     /** HLS live stream of the media, played instead of the pictures when available. */
-    val streamUrl: String? = null
+    val streamUrl: String? = null,
+    /** One of [POSITIONS], or null for the default position of the kind. Popups are always at the bottom. */
+    val position: String? = null,
+    val sound: Boolean = false,
+    /** Wait for the current notification of the same kind instead of replacing it. */
+    val queue: Boolean = false,
+    /** Popups only: placeholder of the text field to answer with. */
+    val reply: String? = null
 )
 
 class OverlayEvent(
     val notificationId: Int,
-    /** "button" or "dismissed" */
+    /** "button", "dismissed", "stream_failed" or "reply" */
     val type: String,
     val buttonId: String? = null,
     /** For "dismissed": "timeout", "back", "button", "replaced", "api" */
-    val reason: String? = null
+    val reason: String? = null,
+    /** For "reply": the answer of the user. */
+    val text: String? = null
 )
 
 /**
@@ -81,6 +90,7 @@ fun parseOverlayRequest(json: JSONObject): OverlayRequest? {
     if ((kind == OverlayKind.POPUP || kind == OverlayKind.CAMERA) && buttons.none { it.dismiss }) {
         buttons += OverlayButton("close", json.optString("close_label").ifEmpty { "Close" }, dismiss = true)
     }
+    val reply = if (kind == OverlayKind.POPUP && json.has("reply")) json.optString("reply") else null
     return OverlayRequest(
         notificationId = json.optInt("notification_id"),
         kind = kind,
@@ -91,9 +101,15 @@ fun parseOverlayRequest(json: JSONObject): OverlayRequest? {
         timeoutMillis = (json.optDouble("timeout", 0.0).coerceIn(0.0, MAX_TIMEOUT_SECONDS) * 1000).toLong(),
         buttons = buttons,
         hasMedia = json.optBoolean("has_media", false),
-        streamUrl = json.optString("stream_url").takeIf { it.startsWith("http://") || it.startsWith("https://") }
+        streamUrl = json.optString("stream_url").takeIf { it.startsWith("http://") || it.startsWith("https://") },
+        position = json.optString("position").takeIf { it in POSITIONS },
+        sound = json.optBoolean("sound", false),
+        queue = json.optBoolean("queue", false),
+        reply = reply
     )
 }
+
+val POSITIONS = setOf("top_left", "top", "top_right", "bottom_left", "bottom", "bottom_right")
 
 // 4 buttons plus the close button added to the popups and the cameras
 private const val MAX_BUTTONS = 5

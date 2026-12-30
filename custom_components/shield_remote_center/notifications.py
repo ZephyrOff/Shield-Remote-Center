@@ -30,9 +30,13 @@ from .const import (
     ATTR_ICON,
     ATTR_KIND,
     ATTR_LIVE,
+    ATTR_POSITION,
     ATTR_PRIMARY,
+    ATTR_QUEUE,
     ATTR_REFRESH_RATE,
+    ATTR_REPLY,
     ATTR_SECONDARY,
+    ATTR_SOUND,
     ATTR_TIMEOUT,
     DEFAULT_REFRESH_RATE,
     DEFAULT_TIMEOUTS,
@@ -42,6 +46,7 @@ from .const import (
     KIND_POPUP,
     KINDS,
     MAX_STREAM_SECONDS,
+    POSITIONS,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -180,6 +185,13 @@ def _schema(kind: str) -> dict[Any, Any]:
         vol.Optional(ATTR_BUTTONS, default=list): vol.All(cv.ensure_list, [BUTTON_SCHEMA]),
     }
     schema.update(_simple_buttons_schema())
+    schema[vol.Optional(ATTR_SOUND, default=False)] = cv.boolean
+    schema[vol.Optional(ATTR_QUEUE, default=False)] = cv.boolean
+    if kind == KIND_POPUP:
+        # Text field to answer with: the value is the placeholder
+        schema[vol.Optional(ATTR_REPLY)] = cv.string
+    else:
+        schema[vol.Optional(ATTR_POSITION)] = vol.In(POSITIONS)
     if kind in (KIND_POPUP, KIND_CAMERA):
         camera_key = (
             vol.Required(ATTR_CAMERA_ENTITY)
@@ -203,6 +215,7 @@ ERROR_MESSAGES = {
     "overlay_permission": "The app has no permission to display over other apps on the Shield",
     "overlay_failed": "The Shield could not display the notification",
     "invalid_message": "The Shield rejected the notification",
+    "queue_full": "Too many notifications are already waiting",
 }
 
 
@@ -280,7 +293,7 @@ class NotificationManager:
         self._entity = entity
         # Unique among the restarts of Home Assistant: the app may still display an old one
         self._next_id = int(time.time()) & 0x3FFFFFFF
-        self._active: dict[str, _Active] = {}
+        self._active: dict[int, _Active] = {}
 
     async def async_send(
         self, kind: str, data: dict[str, Any], context: Context | None
@@ -323,13 +336,25 @@ class NotificationManager:
         }
         if stream_url:
             payload["stream_url"] = stream_url
-        for key in (ATTR_SECONDARY, ATTR_ICON, ATTR_COLOR):
+        for key in (
+            ATTR_SECONDARY,
+            ATTR_ICON,
+            ATTR_COLOR,
+            ATTR_POSITION,
+            ATTR_SOUND,
+            ATTR_QUEUE,
+            ATTR_REPLY,
+        ):
             if key in data:
                 payload[key] = data[key]
 
-        previous = self._active.get(kind)
+        replaced = (
+            []
+            if data.get(ATTR_QUEUE)
+            else [a for a in self._active.values() if a.kind == kind]
+        )
         # Registered before sending: the events of the app may come right after the result
-        self._active[kind] = active
+        self._active[active.notification_id] = active
         try:
             await self._client.async_request("notify", **payload)
         except ShieldConnectionError as err:
@@ -341,7 +366,7 @@ class NotificationManager:
             raise HomeAssistantError(
                 ERROR_MESSAGES.get(code, f"The Shield refused the notification: {code}")
             ) from err
-        if previous:
+        for previous in replaced:
             previous.cancel_stream()
 
         if camera_entity:
@@ -372,15 +397,14 @@ class NotificationManager:
     def handle_event(self, data: dict[str, Any]) -> None:
         """Handle a button press or a dismissal reported by the app."""
         notification_id = data.get("notification_id")
-        active = next(
-            (a for a in self._active.values() if a.notification_id == notification_id),
-            None,
-        )
+        active = self._active.get(notification_id)
         if active is None:
             return
         event = data.get("event")
         if event == "button":
             self._handle_button(active, data)
+        elif event == "reply":
+            self._fire(active, "reply", text=data.get("text"))
         elif event == "dismissed":
             self._forget(active)
             self._fire(active, "dismissed", reason=data.get("reason"))
@@ -419,8 +443,7 @@ class NotificationManager:
 
     def _forget(self, active: _Active) -> None:
         active.cancel_stream()
-        if self._active.get(active.kind) is active:
-            del self._active[active.kind]
+        self._active.pop(active.notification_id, None)
 
     async def _async_stream_url(self, entity_id: str) -> str | None:
         """The HLS stream of a camera, served by Home Assistant, or None if there is none."""

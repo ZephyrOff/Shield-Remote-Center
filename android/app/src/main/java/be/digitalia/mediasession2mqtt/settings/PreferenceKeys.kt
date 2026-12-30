@@ -13,6 +13,12 @@ object PreferenceKeys {
     const val OVERLAY_PERMISSION = "overlay_permission"
     const val KEY_INTERCEPT = "key_intercept"
 
+    const val API_FINGERPRINT = "api_fingerprint"
+    const val ADB_ENABLED = "adb_enabled"
+    const val ADB_CHECK = "adb_check"
+    const val MAINTENANCE = "maintenance"
+    const val ACCESSIBILITY_WANTED = "accessibility_wanted"
+
     const val PROTOCOL_VERSION = "protocol_version"
     const val HOSTNAME = "hostname"
     const val PORT = "port"

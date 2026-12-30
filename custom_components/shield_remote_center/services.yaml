@@ -149,6 +149,22 @@ send_toast:
       example: '[{"label": "Open the gate", "action": [{"action": "script.open_gate"}]}]'
       selector:
         object:
+    sound:
+      selector:
+        boolean:
+    queue:
+      selector:
+        boolean:
+    position:
+      selector:
+        select:
+          options:
+            - top_left
+            - top
+            - top_right
+            - bottom_left
+            - bottom
+            - bottom_right
 
 send_banner:
   target:
@@ -301,6 +317,22 @@ send_banner:
       example: '[{"label": "Open the gate", "action": [{"action": "script.open_gate"}]}]'
       selector:
         object:
+    sound:
+      selector:
+        boolean:
+    queue:
+      selector:
+        boolean:
+    position:
+      selector:
+        select:
+          options:
+            - top_left
+            - top
+            - top_right
+            - bottom_left
+            - bottom
+            - bottom_right
 
 send_popup:
   target:
@@ -472,6 +504,16 @@ send_popup:
       example: '[{"label": "Open the gate", "action": [{"action": "script.open_gate"}]}]'
       selector:
         object:
+    sound:
+      selector:
+        boolean:
+    queue:
+      selector:
+        boolean:
+    reply:
+      example: "Your answer"
+      selector:
+        text:
 
 send_camera:
   target:
@@ -644,6 +686,22 @@ send_camera:
       example: '[{"label": "Open the gate", "action": [{"action": "script.open_gate"}]}]'
       selector:
         object:
+    sound:
+      selector:
+        boolean:
+    queue:
+      selector:
+        boolean:
+    position:
+      selector:
+        select:
+          options:
+            - top_left
+            - top
+            - top_right
+            - bottom_left
+            - bottom
+            - bottom_right
 
 dismiss:
   target:
@@ -659,3 +717,78 @@ dismiss:
             - banner
             - popup
             - camera
+
+send_text:
+  target:
+    entity:
+      integration: shield_remote_center
+      domain: media_player
+  fields:
+    text:
+      required: true
+      selector:
+        text:
+    replace:
+      default: false
+      selector:
+        boolean:
+    submit:
+      default: false
+      selector:
+        boolean:
+
+delete_text:
+  target:
+    entity:
+      integration: shield_remote_center
+      domain: media_player
+  fields:
+    count:
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 500
+          mode: box
+
+submit_text:
+  target:
+    entity:
+      integration: shield_remote_center
+      domain: media_player
+
+force_stop:
+  target:
+    entity:
+      integration: shield_remote_center
+      domain: media_player
+  fields:
+    app:
+      required: true
+      example: "Netflix"
+      selector:
+        text:
+
+adb_shell:
+  target:
+    entity:
+      integration: shield_remote_center
+      domain: media_player
+  fields:
+    command:
+      required: true
+      example: "getprop ro.build.version.release"
+      selector:
+        text:
+
+install_apk:
+  target:
+    entity:
+      integration: shield_remote_center
+      domain: media_player
+  fields:
+    url:
+      required: true
+      example: "http://192.168.1.10/app.apk"
+      selector:
+        text:

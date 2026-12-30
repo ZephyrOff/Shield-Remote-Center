@@ -197,17 +197,7 @@ Note that Home Assistant's MQTT Discovery does **not** support the `media_player
 
 ## Local API (fork addition)
 
-Disabled by default. Enable "Enable local API" in the settings: the app then serves a WebSocket on `ws://<ip>:<port>/ws` (default port `8765`) on all interfaces, independently of MQTT, and announces itself over mDNS as `_shield-media._tcp`. The pairing token is shown in the settings screen (random, 32 hex characters; use "Regenerate pairing token" to replace it and disconnect all clients). Connections must send `Authorization: Bearer <token>`, otherwise the handshake is refused.
-
-Messages (JSON text frames):
-
-- app → client, on connection then on every change: `{"type":"state","state":"playing|paused|idle","app_id":"...","title":"..."|null,"duration_ms":123|null,"position_ms":123|null,"position_updated_at":"2026-10-16T13:00:00.000Z","supported_actions":["play","pause","stop","seek","next","previous"]}`. `position_updated_at` is the UTC time at which `position_ms` was valid.
-- client → app: `{"id":1,"type":"command","command":"play|pause|play_pause|stop|next|previous|seek","position_ms":120000}` (`position_ms` for `seek` only).
-- app → client: `{"id":1,"type":"result","ok":true}` or `{"id":1,"type":"result","ok":false,"error":"no_session|unsupported|unknown_command|invalid_position|invalid_message|failed"}`. `unsupported` means the application doesn't declare the action in its playback state.
-
-The traffic is unencrypted: only expose it on a trusted network.
-
-The Home Assistant custom integration is in [custom_components/shield_media](../custom_components/shield_media) at the root of this repository (installable with HACS): add this repository as a custom repository in HACS, install it, restart Home Assistant, then add the "Shield Media" integration with the Shield address and the pairing token.
+Disabled by default. Enable "Enable local API" in the settings: the app then serves an encrypted WebSocket used by the [SRC - Shield Remote Center](../README.md) Home Assistant integration, which documents the setup and the protocol.
 
 ## A note about the Netflix app
 

@@ -14,6 +14,8 @@ import android.provider.Settings
 import android.widget.Toast
 import be.digitalia.mediasession2mqtt.BuildConfig
 import be.digitalia.mediasession2mqtt.R
+import be.digitalia.mediasession2mqtt.adb.AdbService
+import be.digitalia.mediasession2mqtt.localapi.TlsIdentity
 import be.digitalia.mediasession2mqtt.inject.appGraph
 import be.digitalia.mediasession2mqtt.mediasession.CurrentMediaControllerDetector
 import be.digitalia.mediasession2mqtt.mqtt.MQTTPublishClient
@@ -37,6 +39,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @SuppressLint("ExportedPreferenceActivity")
 class SettingsActivity : PreferenceActivity() {
@@ -49,6 +52,8 @@ class SettingsActivity : PreferenceActivity() {
     private lateinit var currentMediaControllerDetector: CurrentMediaControllerDetector
     @Inject
     private lateinit var overlayManager: OverlayManager
+    @Inject
+    private lateinit var adbService: AdbService
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val statusSummary: Flow<CharSequence> by lazy(LazyThreadSafetyMode.NONE) {
@@ -100,6 +105,7 @@ class SettingsActivity : PreferenceActivity() {
         setupLocalApiToken()
         setupOverlayPermission()
         setupKeyIntercept()
+        setupAdb()
 
         setupConnectionTest()
         setupNotificationListenerLink()
@@ -139,6 +145,42 @@ class SettingsActivity : PreferenceActivity() {
             tokenPreference.summary = settingsProvider.regenerateLocalApiToken()
             Toast.makeText(this, R.string.local_api_token_regenerated, Toast.LENGTH_LONG).show()
             true
+        }
+    }
+
+    private fun setupAdb() {
+        findPreference(PreferenceKeys.ADB_CHECK)?.setOnPreferenceClickListener { preference ->
+            preference.setSummary(R.string.adb_connecting)
+            currentCoroutineScope?.launch {
+                // Also gives the permissions which allow to repair the application after an update
+                val result = adbService.repair()
+                preference.setSummary(
+                    when (result.error) {
+                        null -> R.string.adb_connected
+                        "adb_unauthorized" -> R.string.adb_unauthorized
+                        else -> R.string.adb_unreachable
+                    }
+                )
+            }
+            true
+        }
+        findPreference(PreferenceKeys.MAINTENANCE)?.setOnPreferenceClickListener {
+            if (adbService.maintenanceSecondsLeft > 0L) adbService.stopMaintenance() else adbService.startMaintenance()
+            refreshMaintenanceSummary()
+            true
+        }
+    }
+
+    private fun refreshMaintenanceSummary() {
+        val minutes = (adbService.maintenanceSecondsLeft + 59L) / 60L
+        findPreference(PreferenceKeys.MAINTENANCE)?.summary =
+            if (minutes > 0L) getString(R.string.maintenance_active, minutes) else getString(R.string.maintenance_inactive)
+    }
+
+    private fun setupFingerprint(coroutineScope: CoroutineScope) {
+        coroutineScope.launch {
+            val fingerprint = withContext(Dispatchers.IO) { TlsIdentity.load(filesDir).fingerprint }
+            findPreference(PreferenceKeys.API_FINGERPRINT)?.summary = fingerprint
         }
     }
 
@@ -237,6 +279,8 @@ class SettingsActivity : PreferenceActivity() {
         setupStatus(coroutineScope)
         refreshOverlayPermissionSummary()
         refreshKeyInterceptSummary()
+        refreshMaintenanceSummary()
+        setupFingerprint(coroutineScope)
     }
 
     @Suppress("OVERRIDE_DEPRECATION")

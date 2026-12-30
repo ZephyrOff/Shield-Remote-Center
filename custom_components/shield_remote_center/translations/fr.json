@@ -3,20 +3,46 @@
     "step": {
       "user": {
         "title": "SRC - Shield Remote Center",
-        "description": "Activez « Local API » dans les réglages de l'application sur la Shield, puis saisissez son adresse et son token d'appairage.",
+        "description": "Active « Local API » dans les réglages de l’application sur la Shield, puis saisis son adresse et son jeton d’appairage.",
         "data": {
-          "host": "Hôte",
+          "host": "Adresse",
           "port": "Port",
-          "token": "Token d'appairage"
+          "token": "Jeton d’appairage"
+        }
+      },
+      "remote": {
+        "title": "Télécommande",
+        "description": "Appaire le protocole de télécommande Android TV pour avoir les flèches, l’alimentation, le volume et la saisie de texte. Aucun mode développeur n’est nécessaire.",
+        "menu_options": {
+          "pair": "Appairer maintenant",
+          "skip": "Passer"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigurer",
+        "menu_options": {
+          "user": "Adresse et jeton",
+          "pair": "Appairer la télécommande"
+        }
+      },
+      "pair": {
+        "title": "Code d’appairage",
+        "description": "Saisis le code affiché sur la TV.",
+        "data": {
+          "code": "Code"
         }
       }
     },
     "error": {
-      "cannot_connect": "Connexion impossible. La Shield est-elle allumée et l'API locale activée ?",
-      "invalid_auth": "La Shield a refusé le token d'appairage"
+      "cannot_connect": "Connexion impossible. La Shield est-elle réveillée, l’API locale activée et l’application à jour ?",
+      "invalid_auth": "La Shield a refusé le jeton d’appairage",
+      "invalid_code": "Code incorrect",
+      "pairing_failed": "L’appairage a échoué : saisis le nouveau code affiché sur la TV"
     },
     "abort": {
-      "already_configured": "Cette Shield est déjà configurée"
+      "already_configured": "Cette Shield est déjà configurée",
+      "reconfigure_successful": "Configuration mise à jour",
+      "remote_unreachable": "Le service de télécommande de la TV est injoignable. Réveille la TV et réessaie."
     }
   },
   "selector": {
@@ -120,6 +146,18 @@
         "buttons": {
           "name": "Boutons (YAML)",
           "description": "Avancé : liste de boutons, chacun avec un libellé, des actions optionnelles et dismiss. S'ajoute aux boutons ci-dessus."
+        },
+        "sound": {
+          "name": "Son",
+          "description": "Joue le son de notification de la TV."
+        },
+        "queue": {
+          "name": "File d’attente",
+          "description": "Attend la notification du même type au lieu de la remplacer."
+        },
+        "position": {
+          "name": "Position",
+          "description": "Emplacement de la notification."
         }
       },
       "sections": {
@@ -224,6 +262,18 @@
         "buttons": {
           "name": "Boutons (YAML)",
           "description": "Avancé : liste de boutons, chacun avec un libellé, des actions optionnelles et dismiss. S'ajoute aux boutons ci-dessus."
+        },
+        "sound": {
+          "name": "Son",
+          "description": "Joue le son de notification de la TV."
+        },
+        "queue": {
+          "name": "File d’attente",
+          "description": "Attend la notification du même type au lieu de la remplacer."
+        },
+        "position": {
+          "name": "Position",
+          "description": "Emplacement de la notification."
         }
       },
       "sections": {
@@ -340,6 +390,18 @@
         "buttons": {
           "name": "Boutons (YAML)",
           "description": "Avancé : liste de boutons, chacun avec un libellé, des actions optionnelles et dismiss. S'ajoute aux boutons ci-dessus."
+        },
+        "sound": {
+          "name": "Son",
+          "description": "Joue le son de notification de la TV."
+        },
+        "queue": {
+          "name": "File d’attente",
+          "description": "Attend la notification du même type au lieu de la remplacer."
+        },
+        "reply": {
+          "name": "Champ de réponse",
+          "description": "Demande une réponse écrite : texte indicatif du champ. La réponse arrive dans un évènement de type reply."
         }
       },
       "sections": {
@@ -456,6 +518,18 @@
         "buttons": {
           "name": "Boutons (YAML)",
           "description": "Avancé : liste de boutons, chacun avec un libellé, des actions optionnelles et dismiss. S'ajoute aux boutons ci-dessus."
+        },
+        "sound": {
+          "name": "Son",
+          "description": "Joue le son de notification de la TV."
+        },
+        "queue": {
+          "name": "File d’attente",
+          "description": "Attend la notification du même type au lieu de la remplacer."
+        },
+        "position": {
+          "name": "Position",
+          "description": "Emplacement de la notification."
         }
       },
       "sections": {
@@ -481,6 +555,132 @@
           "name": "Type",
           "description": "Ferme seulement ce type de notification. Toutes si vide."
         }
+      }
+    },
+    "send_text": {
+      "name": "Écrire du texte",
+      "description": "Écrit du texte sur la Shield.",
+      "fields": {
+        "text": {
+          "name": "Texte",
+          "description": "Le texte à écrire."
+        },
+        "replace": {
+          "name": "Remplacer",
+          "description": "Remplace le contenu du champ actif."
+        },
+        "submit": {
+          "name": "Valider",
+          "description": "Appuie ensuite sur Entrée."
+        }
+      }
+    },
+    "delete_text": {
+      "name": "Effacer du texte",
+      "description": "Efface les derniers caractères.",
+      "fields": {
+        "count": {
+          "name": "Nombre",
+          "description": "Nombre de caractères."
+        }
+      }
+    },
+    "submit_text": {
+      "name": "Valider la saisie",
+      "description": "Comme la touche Entrée.",
+      "fields": {}
+    },
+    "force_stop": {
+      "name": "Arrêter une application",
+      "description": "Force l’arrêt d’une application. Nécessite ADB.",
+      "fields": {
+        "app": {
+          "name": "Application",
+          "description": "Nom ou nom de paquet."
+        }
+      }
+    },
+    "adb_shell": {
+      "name": "Commande shell ADB",
+      "description": "Uniquement pendant le mode maintenance activé sur la TV.",
+      "fields": {
+        "command": {
+          "name": "Commande",
+          "description": "Commande shell."
+        }
+      }
+    },
+    "install_apk": {
+      "name": "Installer un APK",
+      "description": "Uniquement pendant le mode maintenance activé sur la TV.",
+      "fields": {
+        "url": {
+          "name": "URL",
+          "description": "Adresse du fichier APK."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Touches déclencheurs",
+        "description": "Ces touches de la télécommande déclenchent un évènement (type key_pressed) au lieu d’agir sur la TV.",
+        "data": {
+          "trigger_keys": "Touches"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "keyboard": {
+        "name": "Champ de saisie actif"
+      },
+      "accessibility": {
+        "name": "Service d’accessibilité"
+      },
+      "overlay": {
+        "name": "Affichage par-dessus"
+      },
+      "notification_listener": {
+        "name": "Accès aux médias"
+      }
+    },
+    "button": {
+      "reboot": {
+        "name": "Redémarrer"
+      },
+      "repair": {
+        "name": "Réparer les autorisations"
+      },
+      "screensaver": {
+        "name": "Économiseur d’écran"
+      }
+    },
+    "remote": {
+      "remote": {
+        "name": "Télécommande"
+      }
+    },
+    "sensor": {
+      "foreground_app": {
+        "name": "Application au premier plan"
+      },
+      "storage_free": {
+        "name": "Stockage libre"
+      },
+      "memory_free": {
+        "name": "Mémoire libre"
+      },
+      "android": {
+        "name": "Version d’Android"
+      },
+      "app_version": {
+        "name": "Version de l’application SRC"
+      },
+      "adb": {
+        "name": "ADB"
       }
     }
   }

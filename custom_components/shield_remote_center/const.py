@@ -3,6 +3,19 @@
 DOMAIN = "shield_remote_center"
 
 CONF_TOKEN = "token"
+# SHA-256 of the certificate of the app, pinned on the first connection
+CONF_FINGERPRINT = "fingerprint"
+# Whether the Android TV remote protocol has been paired
+CONF_REMOTE = "remote_paired"
+# Keys of the remote control which fire an event instead of reaching the TV
+CONF_TRIGGER_KEYS = "trigger_keys"
+
+TRIGGER_KEYS = [
+    "MENU", "INFO", "GUIDE", "SEARCH", "SETTINGS", "BOOKMARK",
+    "PROG_RED", "PROG_GREEN", "PROG_YELLOW", "PROG_BLUE",
+    "CHANNEL_UP", "CHANNEL_DOWN", "MEDIA_PLAY_PAUSE", "MEDIA_REWIND", "MEDIA_FAST_FORWARD",
+    "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
+]
 DEFAULT_PORT = 8765
 WS_PATH = "/ws"
 
@@ -34,6 +47,12 @@ ATTR_CAMERA_ENTITY = "camera_entity"
 ATTR_REFRESH_RATE = "refresh_rate"
 ATTR_LIVE = "live"
 ATTR_KIND = "kind"
+ATTR_POSITION = "position"
+ATTR_SOUND = "sound"
+ATTR_QUEUE = "queue"
+ATTR_REPLY = "reply"
+
+POSITIONS = ["top_left", "top", "top_right", "bottom_left", "bottom", "bottom_right"]
 
 DEFAULT_REFRESH_RATE = 1.0
 # A live view without timeout is stopped after this duration

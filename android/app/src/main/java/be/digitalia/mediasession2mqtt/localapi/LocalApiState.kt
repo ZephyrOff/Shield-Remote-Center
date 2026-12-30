@@ -1,5 +1,6 @@
 package be.digitalia.mediasession2mqtt.localapi
 
+import android.graphics.Bitmap
 import android.media.MediaMetadata
 import android.media.session.PlaybackState
 import be.digitalia.mediasession2mqtt.mediasession.MediaCommand
@@ -26,9 +27,13 @@ data class LocalApiState(
     val durationInMillis: Long?,
     val positionInMillis: Long?,
     val positionUpdatedAtEpochMillis: Long?,
-    val supportedActions: List<String>
+    val supportedActions: List<String>,
+    val artist: String? = null,
+    val album: String? = null,
+    /** Changes with the artwork, which the client requests separately. */
+    val artworkId: String? = null
 ) {
-    fun toJson(): String {
+    fun toJson(): JSONObject {
         val json = JSONObject()
         json.put("type", "state")
         json.put("state", state)
@@ -41,7 +46,10 @@ data class LocalApiState(
             positionUpdatedAtEpochMillis?.let { formatUtc(it) } ?: JSONObject.NULL
         )
         json.put("supported_actions", JSONArray(supportedActions))
-        return json.toString()
+        json.put("artist", artist ?: JSONObject.NULL)
+        json.put("album", album ?: JSONObject.NULL)
+        json.put("artwork_id", artworkId ?: JSONObject.NULL)
+        return json
     }
 
     /**
@@ -51,7 +59,8 @@ data class LocalApiState(
      */
     fun isEquivalentTo(other: LocalApiState): Boolean {
         if (state != other.state || appId != other.appId || title != other.title ||
-            durationInMillis != other.durationInMillis || supportedActions != other.supportedActions
+            durationInMillis != other.durationInMillis || supportedActions != other.supportedActions ||
+            artist != other.artist || album != other.album || artworkId != other.artworkId
         ) {
             return false
         }
@@ -112,8 +121,25 @@ fun buildLocalApiState(
         durationInMillis = metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION)?.takeIf { it > 0L },
         positionInMillis = position,
         positionUpdatedAtEpochMillis = positionUpdatedAt,
-        supportedActions = playbackState.supportedActionNames()
+        supportedActions = playbackState.supportedActionNames(),
+        artist = metadata.firstText(
+            MediaMetadata.METADATA_KEY_ARTIST,
+            MediaMetadata.METADATA_KEY_ALBUM_ARTIST,
+            MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE
+        ),
+        album = metadata.firstText(MediaMetadata.METADATA_KEY_ALBUM),
+        artworkId = metadata.artwork()?.let { "${metadata.toLocalApiTitle().hashCode()}-${it.width}x${it.height}-${it.byteCount}" }
     )
+}
+
+private fun MediaMetadata?.firstText(vararg keys: String): String? =
+    this?.let { metadata -> keys.firstNotNullOfOrNull { metadata.getString(it)?.takeIf(String::isNotEmpty) } }
+
+/** The picture of the media, when the application provides it. */
+fun MediaMetadata?.artwork(): Bitmap? = this?.run {
+    getBitmap(MediaMetadata.METADATA_KEY_ART)
+        ?: getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+        ?: getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
 }
 
 /**

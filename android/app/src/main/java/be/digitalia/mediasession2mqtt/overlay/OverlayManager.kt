@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.graphics.PixelFormat
+import android.media.RingtoneManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -63,6 +64,7 @@ class OverlayManager(private val context: Context) {
     private val active = EnumMap<OverlayKind, ActiveOverlay>(OverlayKind::class.java)
 
     private var shownCount = 0L
+    private val waiting = EnumMap<OverlayKind, ArrayDeque<OverlayRequest>>(OverlayKind::class.java)
 
     private val decoder = Executors.newSingleThreadExecutor()
     private val isDecoding = AtomicBoolean(false)
@@ -81,13 +83,20 @@ class OverlayManager(private val context: Context) {
         if (!canDrawOverlays()) {
             return "overlay_permission"
         }
+        if (request.queue && request.kind in active) {
+            val queue = waiting.getOrPut(request.kind) { ArrayDeque() }
+            if (queue.size >= MAX_QUEUE) return "queue_full"
+            queue.addLast(request)
+            return null
+        }
         dismiss(request.kind, "replaced")
 
         val built = try {
             OverlayViewFactory(context).build(
                 request,
                 onButton = { button -> onButtonPressed(request, button) },
-                onBack = { dismiss(request.kind, "back", request.notificationId) }
+                onBack = { dismiss(request.kind, "back", request.notificationId) },
+                onReply = { text -> onReplied(request, text) }
             )
         } catch (_: Exception) {
             return "overlay_failed"
@@ -117,11 +126,27 @@ class OverlayManager(private val context: Context) {
             }
         }
         // With the key interception service, the selection is drawn by the manager and the window has no focus
-        if (!KeyInterceptService.isConnected) {
+        if (!KeyInterceptService.isConnected || request.reply != null) {
             built.firstFocus?.post { built.firstFocus.requestFocus() }
         }
         startStream(overlay)
+        if (request.sound) playNotificationSound()
         return null
+    }
+
+    private fun playNotificationSound() {
+        try {
+            RingtoneManager.getRingtone(context, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION))
+                ?.play()
+        } catch (_: Exception) {
+            // No notification sound on this device
+        }
+    }
+
+    private fun onReplied(request: OverlayRequest, text: String) {
+        if (active[request.kind]?.request !== request) return
+        eventListener?.invoke(OverlayEvent(request.notificationId, "reply", text = text))
+        dismiss(request.kind, "button", request.notificationId)
     }
 
     /**
@@ -220,6 +245,8 @@ class OverlayManager(private val context: Context) {
      */
     fun handleKeyEvent(event: KeyEvent): Boolean {
         val overlay = active.values.filter { it.buttons.isNotEmpty() }.maxByOrNull { it.order } ?: return false
+        // With a text field, the window has the focus and handles the keys itself
+        if (overlay.request.reply != null) return false
         val isDown = event.action == KeyEvent.ACTION_DOWN
         when (event.keyCode) {
             KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_UP -> if (isDown) moveSelection(overlay, -1)
@@ -265,12 +292,31 @@ class OverlayManager(private val context: Context) {
         } catch (_: Exception) {
         }
         eventListener?.invoke(OverlayEvent(overlay.request.notificationId, "dismissed", reason = reason))
+        // Not when replaced or dismissed by the client: a new notification or nothing is wanted
+        if (reason == "timeout" || reason == "back" || reason == "button") {
+            handler.post { showNext(kind) }
+        }
+    }
+
+    private fun showNext(kind: OverlayKind) {
+        if (kind in active) return
+        val next = waiting[kind]?.removeFirstOrNull() ?: return
+        if (show(next) != null) {
+            eventListener?.invoke(OverlayEvent(next.notificationId, "dismissed", reason = "api"))
+            showNext(kind)
+        }
     }
 
     fun dismissAll(reason: String) {
         for (kind in OverlayKind.entries) {
+            clearQueue(kind)
             dismiss(kind, reason)
         }
+    }
+
+    fun clearQueue(kind: OverlayKind) {
+        val queue = waiting.remove(kind) ?: return
+        queue.forEach { eventListener?.invoke(OverlayEvent(it.notificationId, "dismissed", reason = "api")) }
     }
 
     /**
@@ -322,6 +368,8 @@ class OverlayManager(private val context: Context) {
         }
         var flags = WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
         flags = flags or when {
+            // The text field needs the focus and the keyboard of the TV
+            request.reply != null -> 0
             request.buttons.isEmpty() ->
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
             // The keys are received through the key interception service: don't take the focus
@@ -338,24 +386,25 @@ class OverlayManager(private val context: Context) {
             flags,
             PixelFormat.TRANSLUCENT
         )
-        when (request.kind) {
-            OverlayKind.TOAST, OverlayKind.BANNER -> {
-                params.gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                params.y = (40 * scale).roundToInt()
+        if (request.kind == OverlayKind.POPUP) {
+            params.gravity = Gravity.BOTTOM
+        } else {
+            val position = request.position ?: if (request.kind == OverlayKind.CAMERA) "top_right" else "top"
+            val vertical = if (position.startsWith("top")) Gravity.TOP else Gravity.BOTTOM
+            val horizontal = when {
+                position.endsWith("left") -> Gravity.START
+                position.endsWith("right") -> Gravity.END
+                else -> Gravity.CENTER_HORIZONTAL
             }
-
-            OverlayKind.CAMERA -> {
-                params.gravity = Gravity.TOP or Gravity.END
-                params.x = (48 * scale).roundToInt()
-                params.y = (40 * scale).roundToInt()
-            }
-
-            OverlayKind.POPUP -> params.gravity = Gravity.BOTTOM
+            params.gravity = vertical or horizontal
+            if (horizontal != Gravity.CENTER_HORIZONTAL) params.x = (48 * scale).roundToInt()
+            params.y = (40 * scale).roundToInt()
         }
         return params
     }
 
     private companion object {
         private const val REFERENCE_WIDTH = 1280f
+        private const val MAX_QUEUE = 10
     }
 }

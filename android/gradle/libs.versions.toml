@@ -3,6 +3,8 @@ androidGradlePlugin = "9.4.1"
 androidxAnnotation = "1.11.0"
 kmqtt = "1.0.0"
 java-websocket = "1.5.7"
+junit = "4.13.2"
+json = "20250517"
 kotlin = "2.4.21"
 media3 = "1.6.1"
 kotlinx-coroutines = "1.11.0"
@@ -13,6 +15,8 @@ android-application = { id = "com.android.application", version.ref = "androidGr
 metro = { id = "dev.zacsweers.metro", version.ref = "metro" }
 
 [libraries]
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+json = { group = "org.json", name = "json", version.ref = "json" }
 androidx-annotation = { group = "androidx.annotation", name = "annotation", version.ref = "androidxAnnotation" }
 kmqtt-common = { group = "io.github.davidepianca98", name = "kmqtt-common-jvm", version.ref = "kmqtt" }
 kmqtt-client = { group = "io.github.davidepianca98", name = "kmqtt-client-jvm", version.ref = "kmqtt" }

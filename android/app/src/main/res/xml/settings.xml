@@ -41,6 +41,11 @@
             android:dependency="local_api_enabled"
             android:key="local_api_regenerate_token"
             android:title="@string/settings_local_api_regenerate_token" />
+        <Preference
+            android:dependency="local_api_enabled"
+            android:key="api_fingerprint"
+            android:selectable="false"
+            android:title="@string/settings_api_fingerprint" />
         <SwitchPreference
             android:defaultValue="false"
             android:dependency="local_api_enabled"
@@ -55,6 +60,23 @@
             android:dependency="overlay_enabled"
             android:key="key_intercept"
             android:title="@string/settings_key_intercept" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/settings_adb">
+        <SwitchPreference
+            android:defaultValue="false"
+            android:key="adb_enabled"
+            android:summary="@string/settings_adb_enabled_summary"
+            android:title="@string/settings_adb_enabled" />
+        <Preference
+            android:dependency="adb_enabled"
+            android:key="adb_check"
+            android:summary="@string/settings_adb_check_summary"
+            android:title="@string/settings_adb_check" />
+        <Preference
+            android:dependency="adb_enabled"
+            android:key="maintenance"
+            android:title="@string/settings_maintenance" />
     </PreferenceCategory>
 
     <PreferenceCategory

@@ -2,6 +2,7 @@ package be.digitalia.mediasession2mqtt
 
 import android.content.Context
 import android.media.session.PlaybackState
+import be.digitalia.mediasession2mqtt.adb.AdbService
 import be.digitalia.mediasession2mqtt.connectivity.ConnectivityChecker
 import be.digitalia.mediasession2mqtt.homeassistant.Button
 import be.digitalia.mediasession2mqtt.homeassistant.Sensor
@@ -57,6 +58,7 @@ class MainWorker(
     private val settingsProvider: SettingsProvider,
     private val mqttClientFactory: MQTTPublishClient.Factory,
     private val localApiService: LocalApiService,
+    private val adbService: AdbService,
 ) {
     private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -271,6 +273,10 @@ class MainWorker(
     }
 
     fun start() {
+        // Android disables the accessibility service when the application is updated
+        if (settingsProvider.isAccessibilityWanted) {
+            adbService.enableAccessibilityService()
+        }
         coroutineScope.launch {
             monitorSettings()
         }

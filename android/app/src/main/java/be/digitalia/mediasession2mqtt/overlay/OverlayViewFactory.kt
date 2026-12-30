@@ -14,6 +14,8 @@ import android.view.TextureView
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
+import android.view.inputmethod.EditorInfo
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -50,10 +52,17 @@ private class OverlayRoot(context: Context, private val onBack: () -> Unit) : Fr
 internal class OverlayViewFactory(private val context: Context) {
     private val screenWidth = context.resources.displayMetrics.widthPixels
     private val scale = screenWidth / REFERENCE_WIDTH
+    private var onReply: (String) -> Unit = {}
 
     private fun u(value: Int): Int = (value * scale).roundToInt()
 
-    fun build(request: OverlayRequest, onButton: (OverlayButton) -> Unit, onBack: () -> Unit): BuiltOverlay {
+    fun build(
+        request: OverlayRequest,
+        onButton: (OverlayButton) -> Unit,
+        onBack: () -> Unit,
+        onReply: (String) -> Unit
+    ): BuiltOverlay {
+        this.onReply = onReply
         return when (request.kind) {
             OverlayKind.TOAST -> buildToast(request, onButton, onBack)
             OverlayKind.BANNER -> buildBanner(request, onButton, onBack)
@@ -142,6 +151,29 @@ internal class OverlayViewFactory(private val context: Context) {
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = u(28) }
         )
         sheet.addView(header)
+        var replyField: EditText? = null
+        request.reply?.let { placeholder ->
+            replyField = EditText(context).apply {
+                hint = placeholder
+                setSingleLine()
+                setTextColor(Color.WHITE)
+                setHintTextColor(0xFFA9A9B0.toInt())
+                setTextSize(TypedValue.COMPLEX_UNIT_PX, u(23).toFloat())
+                setPadding(u(20), u(14), u(20), u(14))
+                background = roundedRect(0xFF3A3A3C.toInt(), u(16))
+                imeOptions = EditorInfo.IME_ACTION_SEND
+                setOnEditorActionListener { view, actionId, _ ->
+                    val value = view.text.toString()
+                    if (actionId == EditorInfo.IME_ACTION_SEND && value.isNotBlank()) {
+                        onReply(value)
+                        true
+                    } else {
+                        false
+                    }
+                }
+            }
+            sheet.addView(replyField, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = u(22) })
+        }
         val buttons = buttonRow(request, onButton, 23, u(20), u(14), 0xFF3A3A3C.toInt(), Color.WHITE, accent, Color.WHITE, Color.WHITE, weighted = true)
         buttons.row?.let {
             sheet.addView(it, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = u(26) })
@@ -150,7 +182,7 @@ internal class OverlayViewFactory(private val context: Context) {
             sheet,
             FrameLayout.LayoutParams(min(u(1040), screenWidth), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL)
         )
-        return BuiltOverlay(root, media?.image, buttons.first, buttons.views, media?.video)
+        return BuiltOverlay(root, media?.image, replyField ?: buttons.first, buttons.views, media?.video)
     }
 
     private fun buildCamera(request: OverlayRequest, onButton: (OverlayButton) -> Unit, onBack: () -> Unit): BuiltOverlay {

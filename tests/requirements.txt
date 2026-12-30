@@ -1,0 +1,7 @@
+# Home Assistant only supports Linux; on Windows tests/conftest.py fills the gaps
+homeassistant==2026.2.3
+home-assistant-frontend==20260128.6
+androidtvremote2>=0.2.3
+PyTurboJPEG==1.8.0
+numpy
+pytest

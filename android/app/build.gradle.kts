@@ -11,8 +11,8 @@ android {
         applicationId = "be.digitalia.mediasession2mqtt"
         minSdk = 22
         targetSdk = 37
-        versionCode = 2200116
-        versionName = "1.1.6"
+        versionCode = 2200200
+        versionName = "2.0.0"
 
         androidResources.localeFilters += listOf("en")
     }
@@ -52,6 +52,10 @@ android {
         buildConfig = true
     }
 
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
@@ -66,4 +70,6 @@ dependencies {
     implementation(libs.kmqtt.common)
     implementation(libs.kmqtt.client)
     implementation(libs.java.websocket)
+    testImplementation(libs.junit)
+    testImplementation(libs.json)
 }
